@@ -75,10 +75,33 @@ receivers:
 
 so we need to add `SMS_API_KEY` environment to container for send message's.
 
+The default provider is `kavenegar`. Keep `SMS_PROVIDER` unset, or set `SMS_PROVIDER=kavenegar`.
+
+### Send SMS Alertmanager work with `farazsms` sms provider
+
+Official website: [https://farazsms.com](https://farazsms.com)
+
+Official docs: [https://docs.farazsms.com](https://docs.farazsms.com)
+
+Set `SMS_PROVIDER=farazsms` and add these environment variables:
+
+- `SMS_API_KEY`: Faraz SMS API key, sent as the `Api-Key` HTTP header
+- `SMS_LINE_NUMBER`: sender line number (`line_number`)
+
+Faraz SMS sends a simple message with `POST https://api.farazsms.com/ws/v1/sms/simple` and JSON body `{"text": "<message>", "recipients": ["<recipient>"], "line_number": "<sender>", "number_format": "english"}`.
+
 ## Run container
+
+Kavenegar:
 
 ```bash
 docker run -d -p 5000:5000 -v "./contacts.yml:/root/contacts.yml" -e "SMS_API_KEY={$API_KEY}" send_sms_alertmanager:{TAG}
+```
+
+Faraz SMS:
+
+```bash
+docker run -d -p 5000:5000 -v "./contacts.yml:/root/contacts.yml" -e "SMS_PROVIDER=farazsms" -e "SMS_API_KEY={$API_KEY}" -e "SMS_LINE_NUMBER={$LINE_NUMBER}" send_sms_alertmanager:{TAG}
 ```
 
 ## Use in compose file
@@ -94,6 +117,31 @@ services:
     image: send_sms_alertmanager:{$Tag}
     environment:
       - SMS_API_KEY: "{$KAVENEGAR_API_KEY}"
+    volumes:
+      - "./contacts.yml:/root/contacts.yml"
+    ports:
+      - "5000:5000"
+    restart: always
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+```
+
+Faraz SMS compose example:
+
+```docker-compose.yml
+version: '3.9'
+
+services:
+
+  send-sms:
+    image: send_sms_alertmanager:{$Tag}
+    environment:
+      - SMS_PROVIDER: "farazsms"
+      - SMS_API_KEY: "{$FARAZSMS_API_KEY}"
+      - SMS_LINE_NUMBER: "{$FARAZSMS_LINE_NUMBER}"
     volumes:
       - "./contacts.yml:/root/contacts.yml"
     ports:
